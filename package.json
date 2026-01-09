@@ -1,0 +1,16 @@
+{
+  "name": "my-project",
+  "version": "1.0.0",
+  "main": "server.js",
+  "scripts": {
+    "dev": "PORT=8000 nodemon server.js",
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "axios": "^1.13.2",
+    "lucide-react": "^0.562.0"
+  },
+  "devDependencies": {
+    "nodemon": "^3.0.1"
+  }
+}
