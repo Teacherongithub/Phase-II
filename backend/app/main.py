@@ -1,31 +1,40 @@
-from datetime import datetime
-from typing import Optional, List
-from sqlmodel import SQLModel, Field
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+from contextlib import asynccontextmanager
 
-# User Model (Better Auth Integration)
-class User(SQLModel, table=True):
-    id: Optional[int] = Field(default=None, primary_key=True)
-    user_id: str = Field(index=True, unique=True)
-    email: Optional[str] = None
-    name: Optional[str] = None
-    created_at: datetime = Field(default_factory=datetime.utcnow)
-    updated_at: datetime = Field(default_factory=datetime.utcnow)
+# We import the 'router' variable directly from the tasks file 
+# to avoid the AttributeError naming conflict.
+from app.routers.tasks import router as tasks_router
 
-# Task Model (User-scoped)
-class Task(SQLModel, table=True):
-    id: Optional[int] = Field(default=None, primary_key=True)
-    user_id: str = Field(index=True)
-    title: str = Field(max_length=200)
-    description: Optional[str] = Field(default=None, max_length=1000)
-    completed: bool = Field(default=False)
-    created_at: datetime = Field(default_factory=datetime.utcnow)
-    updated_at: datetime = Field(default_factory=datetime.utcnow)
+from app.database import engine
+from sqlmodel import SQLModel
 
-# Chat Schemas
-class ChatMessage(SQLModel):
-    message: str
-    context: Optional[str] = None
+# Lifecycle manager to handle database table creation on start
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    # This ensures your Neon 'tasks' table is ready
+    SQLModel.metadata.create_all(engine)
+    yield
 
-class ChatResponse(SQLModel):
-    response: str
-    model: str = "gemini-1.5-flash"
+app = FastAPI(
+    title="hackathon-todo API",
+    version="1.0.0",
+    description="Task management API (Authenticated endpoints bypassed for local test)",
+    lifespan=lifespan
+)
+
+# CORS configuration
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"], 
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+# We include 'tasks_router' which we imported directly above
+app.include_router(tasks_router, prefix="/api", tags=["tasks"])
+
+@app.get("/")
+async def root():
+    return {"message": "hackathon-todo API is running"}
